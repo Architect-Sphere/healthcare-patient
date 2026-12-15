@@ -103,5 +103,31 @@ namespace Healthcare.PatientService.Controllers
                 return Ok(existingPatient);
             }
         }
+
+        [Authorize]
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+            {
+                return Unauthorized();
+            }
+
+            if (userId != id && !User.IsInRole("Admin"))
+            {
+                return Forbid();
+            }
+
+            var patient = await _context.Patients.FirstOrDefaultAsync(p => p.Id == id);
+            if (patient == null)
+            {
+                return NotFound(new { Message = "Patient profile not found" });
+            }
+
+            _context.Patients.Remove(patient);
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
     }
 }
